@@ -2,6 +2,10 @@ package hai704i.agence.api.controller;
 
 import java.net.URI;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,14 +29,8 @@ import hai704i.agence.service.Modele.Ecriture;
 import hai704i.agence.service.Modele.Lecture;
 import hai704i.agence.service.ServiceAgence;
 
-/**
-  Les réservations de l'agence : un RELAIS vers l'hôtel concerné.
-
-  Les en-têtes qui portent une garantie (Idempotency-Key, If-Match) sont transmis tels quels :
-  c'est l'hôtel qui détient l'état (la réservation, sa version) et qui tranche. L'agence ne les réinterprète pas.
-  Le ETag rendu est celui de l'hôtel.
-
- */
+// [Bonus C - OpenAPI] Documentation Swagger des opérations sur les réservations côté agence.
+@Tag(name = "Réservations", description = "Création, consultation, modification et annulation des réservations")
 @RestController
 @RequestMapping("/api/v1/reservations")
 public class ReservationsController {
@@ -51,6 +49,13 @@ public class ReservationsController {
         return new Client(v.nom().trim(), v.courriel().trim());
     }
 
+    @Operation(summary = "Créer une réservation", description = "Réserve une offre auprès de l'hôtel concerné avec support de l'idempotence (Idempotency-Key).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Réservation créée"),
+            @ApiResponse(responseCode = "200", description = "Rejeu idempotent détecté (réservation déjà créée)"),
+            @ApiResponse(responseCode = "409", description = "Offre déjà réservée (conflit)"),
+            @ApiResponse(responseCode = "422", description = "Données invalides ou capacité dépassée")
+    })
     @PostMapping
     public ResponseEntity<ReservationVue> creer(
             @Valid @RequestBody DemandeReservationVue demande,
@@ -69,6 +74,11 @@ public class ReservationsController {
         return reponse.body(vue);
     }
 
+    @Operation(summary = "Consulter une réservation")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Réservation trouvée"),
+            @ApiResponse(responseCode = "404", description = "Réservation inconnue")
+    })
     @GetMapping("/{id}")
     public ResponseEntity<ReservationVue> une(@PathVariable String id) {
         Lecture l = agence.lire(id);
@@ -79,6 +89,14 @@ public class ReservationsController {
         return reponse.body(ReservationVue.depuis(l.reservation(), base()));
     }
 
+    @Operation(summary = "Modifier une réservation", description = "Met à jour le client ou le nombre de personnes sous contrôle de version optimiste (If-Match).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Réservation modifiée"),
+            @ApiResponse(responseCode = "404", description = "Réservation inconnue"),
+            @ApiResponse(responseCode = "409", description = "Réservation déjà annulée"),
+            @ApiResponse(responseCode = "412", description = "Version périmée (ETag If-Match non concordant)"),
+            @ApiResponse(responseCode = "428", description = "En-tête If-Match manquant")
+    })
     @PutMapping("/{id}")
     public ResponseEntity<ReservationVue> remplacer(
             @PathVariable String id,
@@ -93,6 +111,12 @@ public class ReservationsController {
         return reponse.body(ReservationVue.depuis(e.reservation(), base()));
     }
 
+    @Operation(summary = "Annuler une réservation")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Réservation annulée"),
+            @ApiResponse(responseCode = "404", description = "Réservation inconnue"),
+            @ApiResponse(responseCode = "409", description = "Réservation déjà annulée")
+    })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> annuler(@PathVariable String id) {
         agence.annuler(id);

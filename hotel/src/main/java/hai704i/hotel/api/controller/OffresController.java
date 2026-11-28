@@ -8,6 +8,10 @@ import hai704i.hotel.domaine.Offre;
 import hai704i.hotel.service.Fautes.RequeteInvalide;
 import hai704i.hotel.service.Photos;
 import hai704i.hotel.service.ServiceOffres;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -27,6 +31,8 @@ import java.util.Map;
  puis le résultat en réponse HTTP (statut, en-têtes, représentation).
 
  */
+// [Bonus C - OpenAPI] Regroupement des opérations publiques du catalogue sous le tag Swagger "Offres".
+@Tag(name = "Offres", description = "Catalogue public des offres et photos de chambres de l'hôtel")
 @RestController
 @RequestMapping("/api/v1/offres")
 public class OffresController {
@@ -45,9 +51,12 @@ public class OffresController {
         return ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
     }
 
-    /**
-     Rechercher = LIRE une collection filtrée, pas appeler une fonction : sûr, idempotent
-     */
+    // [Bonus C - OpenAPI] Documentation de la recherche paginée et filtrée.
+    @Operation(summary = "Lister et filtrer les offres", description = "Retourne une page d'offres disponibles selon la ville, les dates et la capacité.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Page d'offres retournée"),
+            @ApiResponse(responseCode = "400", description = "Paramètres de pagination ou de dates invalides")
+    })
     @GetMapping
     public PageVue<OffreVue> lister(
             @RequestParam(required = false) String ville,
@@ -71,6 +80,12 @@ public class OffresController {
                 Map.of("self", new LienVue(base + "/api/v1/offres")));
     }
 
+    @Operation(summary = "Consulter une offre par identifiant", description = "Retourne le détail d'une offre avec son ETag et Cache-Control: no-cache.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Détail de l'offre"),
+            @ApiResponse(responseCode = "304", description = "Offre non modifiée (ETag If-None-Match valide)"),
+            @ApiResponse(responseCode = "404", description = "Offre inconnue")
+    })
     @GetMapping("/{id}")
     public ResponseEntity<OffreVue> une(@PathVariable String id) {
         Offre o = service.parId(id);
@@ -82,12 +97,13 @@ public class OffresController {
                 .body(OffreVue.depuis(o, hotel, base()));
     }
 
-    /**
-     La photo est une SOUS-RESSOURCE à part entière : son propre type de média, sa propre
-     longueur, son propre ETag, et elle peut être mise en cache sans le JSON de l'offre.
-     {@code produces} : la ressource ne sait produire que du JPEG ; un client qui exige
-     {@code Accept: application/json} reçoit 406 Not Acceptable.
-     */
+    @Operation(summary = "Télécharger la photo d'une chambre", description = "Renvoie l'image JPEG associée à la chambre de l'offre.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Image JPEG renvoyée"),
+            @ApiResponse(responseCode = "304", description = "Image non modifiée (ETag valide)"),
+            @ApiResponse(responseCode = "404", description = "Offre inconnue"),
+            @ApiResponse(responseCode = "406", description = "Format demandé incompatible (seul image/jpeg est supporté)")
+    })
     @GetMapping(value = "/{id}/photo", produces = MediaType.IMAGE_JPEG_VALUE)
     public ResponseEntity<byte[]> photo(@PathVariable String id) {
         Offre o = service.parId(id);
