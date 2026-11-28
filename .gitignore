@@ -1,0 +1,9 @@
+# Bases de données locales H2
+donnees/
+*.mv.db
+*.trace.db
+
+# Dossiers de compilation Maven et fichiers IDE
+target/
+.idea/
+*.iml
