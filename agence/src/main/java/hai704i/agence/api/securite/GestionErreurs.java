@@ -1,4 +1,4 @@
-package hai704i.agence.api;
+package hai704i.agence.api.securite;
 
 import java.net.URI;
 import java.util.List;

@@ -1,4 +1,4 @@
-package hai704i.agence.api;
+package hai704i.agence.api.controller;
 
 import java.time.LocalDate;
 import java.util.List;
