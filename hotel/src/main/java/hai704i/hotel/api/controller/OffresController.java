@@ -9,11 +9,13 @@ import hai704i.hotel.service.Fautes.RequeteInvalide;
 import hai704i.hotel.service.Photos;
 import hai704i.hotel.service.ServiceOffres;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -72,9 +74,10 @@ public class OffresController {
     @GetMapping("/{id}")
     public ResponseEntity<OffreVue> une(@PathVariable String id) {
         Offre o = service.parId(id);
-        // L'ETag est posé À CÔTÉ de la représentation. Spring répond 304 tout seul si le client
-        // renvoie If-None-Match avec la même valeur.
+        // [Bonus D - Cache] no-cache impose au client de revalider systématiquement l'ETag auprès du serveur
+        // (via If-None-Match) avant d'utiliser sa copie en cache, car la disponibilité peut changer à tout instant.
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.noCache())
                 .eTag("\"" + o.version() + "\"")
                 .body(OffreVue.depuis(o, hotel, base()));
     }
@@ -89,7 +92,10 @@ public class OffresController {
     public ResponseEntity<byte[]> photo(@PathVariable String id) {
         Offre o = service.parId(id);
         Photos.Photo photo = photos.deLaChambre(o.numeroChambre());
+        // [Bonus D - Cache] La photo étant quasi immuable et volumineuse, on autorise sa mise en cache
+        // publique (navigateur et proxys) pendant 24h sans revalidation réseau obligatoire.
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
                 .contentType(MediaType.IMAGE_JPEG)
                 .contentLength(photo.octets().length)
                 .eTag(photo.etag())

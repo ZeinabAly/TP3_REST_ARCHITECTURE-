@@ -1,0 +1,9 @@
+Relevés (lancer depuis la racine TP3-REST, dans cmd, avec curl.exe) :
+  hotel.bat, hotel-resa.bat     partie A (hôtel)
+  agence.bat                    partie A (agence)
+  persistance-mysql.bat         bonus B
+  openapi.bat                   bonus C
+  cache.bat                     bonus D (200 puis 304 + mesure)
+  hypermedia.bat                bonus E
+Redirigez vers un fichier pour garder la trace :  releves\cache.bat > releves\sortie-cache.txt 2>&1
+A0 (IGN, GitHub, httpbingo, Postman) : à faire par vous, à ranger ici.
