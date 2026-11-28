@@ -18,7 +18,8 @@ import java.util.Optional;
  * la persistance ({@link OffreEntite}).
  */
 @Repository
-@Profile("!memoire")
+// [Bonus B - MySQL] JPA/H2 est actif par défaut, sauf si le profil "memoire" ou "mysql" est activé.
+@Profile("!memoire & !mysql")
 @Transactional
 public class OffreDepotJpa implements OffreDepot {
 

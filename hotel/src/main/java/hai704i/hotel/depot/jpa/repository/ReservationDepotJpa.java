@@ -18,7 +18,8 @@ import java.util.Optional;
  * réservation et l'offre dans UNE transaction, donc les deux ou aucune.
  */
 @Repository
-@Profile("!memoire")
+// [Bonus B - MySQL] JPA/H2 est actif par défaut, sauf si le profil "memoire" ou "mysql" est activé.
+@Profile("!memoire & !mysql")
 @Transactional
 public class ReservationDepotJpa implements ReservationDepot {
 
