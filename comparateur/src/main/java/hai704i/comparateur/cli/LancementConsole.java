@@ -3,6 +3,7 @@ package hai704i.comparateur.cli;
 import hai704i.comparateur.service.Comparateur;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
@@ -10,10 +11,12 @@ import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 
 /**
- Branche la Console sur le clavier et l'écran au démarrage de l'application
- Quand la console rend la main, le runner se termine et, faute de serveur web, la JVM s'arrête
+ Branche la Console sur le clavier et l'écran au démarrage de l'application.
+ Quand la console rend la main, le runner se termine et, faute de serveur web, la JVM s'arrête.
  */
+// [Bonus F - Interface graphique] Active la CLI par défaut (matchIfMissing = true) tant que comparateur.interface != gui.
 @Component
+@ConditionalOnProperty(name = "comparateur.interface", havingValue = "cli", matchIfMissing = true)
 public class LancementConsole implements ApplicationRunner {
 
     private final Comparateur comparateur;
