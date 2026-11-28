@@ -140,8 +140,10 @@ public class Comparateur {
     public Lecture retrouver(String reference) {
         Cible c = decoder(reference);
         LectureAgence l = c.passerelle().lire(c.id());
-        return new Lecture(versReservation(c.agence(), l.reservation()), l.etag());
+        // [Bonus E - Hypermédia] Transmission des actions autorisées reçues de l'agence.
+        return new Lecture(versReservation(c.agence(), l.reservation()), l.etag(), l.actions());
     }
+
 
     public Ecriture modifier(String reference, Client client, int personnes, String etag) {
         Cible c = decoder(reference);

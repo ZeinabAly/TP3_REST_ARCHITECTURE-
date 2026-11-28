@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 /**
  Le vocabulaire MÉTIER du comparateur. Ni annotations ni types HTTP
@@ -27,7 +28,15 @@ public final class Modele {
     public record ReservationAgence(String id, String offreId, Client client, int personnes, String statut,
                                     Instant creeLe) { }
 
-    public record LectureAgence(ReservationAgence reservation, String etag) { }
+    // [Bonus E - Hypermédia] Ajout des 'actions' disponibles (ex: "modifier", "annuler") extraites des liens HATEOAS
+    public record LectureAgence(ReservationAgence reservation, String etag, Set<String> actions) {
+        public LectureAgence(ReservationAgence reservation, String etag) {
+            this(reservation, etag, Set.of());
+        }
+        public LectureAgence {
+            actions = actions == null ? Set.of() : Set.copyOf(actions);
+        }
+    }
 
     public record EcritureAgence(ReservationAgence reservation, boolean rejeu, String etag) { }
 
@@ -72,7 +81,15 @@ public final class Modele {
     public record Reservation(String reference, String agence, String offreId, Client client, int personnes,
                               String statut, Instant creeLe) { }
 
-    public record Lecture(Reservation reservation, String etag) { }
+    // [Bonus E - Hypermédia] Exposition des 'actions' hypermédias à la couche présentation (Console / GUI).
+    public record Lecture(Reservation reservation, String etag, Set<String> actions) {
+        public Lecture(Reservation reservation, String etag) {
+            this(reservation, etag, Set.of());
+        }
+        public Lecture {
+            actions = actions == null ? Set.of() : Set.copyOf(actions);
+        }
+    }
 
     public record Ecriture(Reservation reservation, boolean rejeu, String etag) { }
 }

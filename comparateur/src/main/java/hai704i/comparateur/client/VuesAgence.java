@@ -14,7 +14,12 @@ public final class VuesAgence {
 
     private VuesAgence() { }
 
-    public record Lien(String href) { }
+    // [Bonus E - Hypermédia] Ajout de 'methode' pour lire la méthode HTTP annoncée dans les liens d'action
+    public record Lien(String href, String methode) {
+        public Lien(String href) {
+            this(href, null);
+        }
+    }
 
     public record HotelVue(String nom, String ville, int etoiles) { }
 

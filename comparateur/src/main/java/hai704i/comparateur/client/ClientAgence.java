@@ -14,13 +14,18 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.http.HttpMethod;
+
 
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  Le client REST d'UNE agence : la réalisation HTTP de PasserelleAgence
@@ -99,13 +104,37 @@ public class ClientAgence implements PasserelleAgence {
                 .uri("/api/v1/reservations/{id}", idReservation)
                 .retrieve()
                 .toEntity(ReservationVue.class));
-        return new LectureAgence(versReservation(reponse.getBody()), reponse.getHeaders().getETag());
+        ReservationVue vue = reponse.getBody();
+        // [Bonus E - Hypermédia] Extraction des relations d'action (tout lien autre que "self" et "offre").
+        Set<String> actions = vue.liens() == null ? Set.of()
+                : vue.liens().keySet().stream()
+                .filter(k -> !k.equals("self") && !k.equals("offre"))
+                .collect(Collectors.toUnmodifiableSet());
+        return new LectureAgence(versReservation(vue), reponse.getHeaders().getETag(), actions);
     }
+
+    // [Bonus E - Hypermédia] Suit dynamiquement un lien d'action exposé par la ressource réservation
+    private Lien suivre(String idReservation, String relation) {
+        ReservationVue vue = appeler(() -> client.get()
+                .uri("/api/v1/reservations/{id}", idReservation)
+                .retrieve()
+                .body(ReservationVue.class));
+        Lien lien = vue.liens() == null ? null : vue.liens().get(relation);
+        if (lien == null || lien.href() == null || lien.href().isBlank()) {
+            throw new ErreurAgence.Refus(Raison.CONFLIT,
+                    "action « " + relation + " » non disponible pour cette réservation (statut : " + vue.statut() + ")");
+        }
+        return lien;
+    }
+
 
     @Override
     public EcritureAgence modifier(String idReservation, Client c, int personnes, String etag) {
-        var reponse = appeler(() -> client.put()
-                .uri("/api/v1/reservations/{id}", idReservation)
+        // [Bonus E - Hypermédia] Découverte de l'URI et de la méthode via le lien "modifier".
+        Lien lien = suivre(idReservation, "modifier");
+        HttpMethod methode = lien.methode() == null ? HttpMethod.PUT : HttpMethod.valueOf(lien.methode());
+        var reponse = appeler(() -> client.method(methode)
+                .uri(URI.create(lien.href()))
                 .headers(h -> {
                     if (etag != null && !etag.isBlank()) {
                         h.set(HttpHeaders.IF_MATCH, etag);
@@ -120,8 +149,11 @@ public class ClientAgence implements PasserelleAgence {
 
     @Override
     public void annuler(String idReservation) {
-        appeler(() -> client.delete()
-                .uri("/api/v1/reservations/{id}", idReservation)
+        // [Bonus E - Hypermédia] Découverte de l'URI et de la méthode via le lien "annuler".
+        Lien lien = suivre(idReservation, "annuler");
+        HttpMethod methode = lien.methode() == null ? HttpMethod.DELETE : HttpMethod.valueOf(lien.methode());
+        appeler(() -> client.method(methode)
+                .uri(URI.create(lien.href()))
                 .retrieve()
                 .toBodilessEntity());
     }
